@@ -38,8 +38,13 @@ export async function inventory(get: Get) {
       playlistDetails.push({ playlist, contents: null, reason: "Not owned or collaborative" });
       continue;
     }
-    const rows = await collect<{ item?: Entity | null; track?: Entity | null }>(get, "/v1/playlists/" + encodeURIComponent(playlist.id) + "/items");
-    playlistDetails.push({ playlist, contents: rows.map(row => row.item ?? row.track ?? null), reason: null });
+    try {
+      const rows = await collect<{ item?: Entity | null; track?: Entity | null }>(get, "/v1/playlists/" + encodeURIComponent(playlist.id) + "/items");
+      playlistDetails.push({ playlist, contents: rows.map(row => row.item ?? row.track ?? null), reason: null });
+    } catch (error) {
+      if (![403,404].includes((error as {status?:number}).status ?? 0)) throw error;
+      playlistDetails.push({playlist, contents:null, reason:"Playlist items inaccessible"});
+    }
   }
   return { accountId: profile.id, tracks: tracks.map(x => x.track), albums: albums.map(x => x.album), artists, playlists: playlistDetails };
 }
