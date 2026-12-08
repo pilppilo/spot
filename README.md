@@ -6,8 +6,17 @@ Local-first Spotify account migration. No hosted backend, no dependencies to ins
 
 1. Install Node.js 22.18 or newer.
 2. Create a Development Mode app in the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard). Register `http://127.0.0.1:8888/callback` exactly. The app owner needs Spotify Premium; authorize both accounts under the app's user management.
-3. Clone this repo and create a local `.env` file containing `SPOTIFY_CLIENT_ID=your_client_id` (see `.env.example`). No client secret required.
-4. Run `npm start`, then open http://127.0.0.1:8888/ on that computer.
+3. In Windows PowerShell, run the commands below. If you already cloned the repo, skip the clone command and navigate to its folder. Replace `your_client_id` before running the third command.
+
+   ```powershell
+   git clone https://github.com/pilppilo/spot.git
+   cd spot
+   Set-Content -Path .env -Value 'SPOTIFY_CLIENT_ID=your_client_id' -Encoding ascii
+   npm.cmd start
+   ```
+
+   On macOS/Linux, use `printf 'SPOTIFY_CLIENT_ID=your_client_id\n' > .env` and `npm start` instead. No client secret or `npm install` is required. Check `node --version` first; Node must be at least 22.18. On Windows, `npm.cmd` avoids PowerShell execution-policy restrictions on `npm.ps1`.
+4. Leave the server running and open http://127.0.0.1:8888/ on that computer.
 5. Connect source and destination separately. Scan both accounts, review the preview, and click Confirm and transfer. If interrupted, scan and confirm again; keep the local `data/` journal for resuming playlist copies.
 
 ## Features and limits
