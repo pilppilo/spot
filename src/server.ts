@@ -31,9 +31,12 @@ const server=createServer(async(req,res)=>{
     const state=url.searchParams.get("state")??"", flow=pending.get(state);pending.delete(state);
     if(!flow||flow.expires<Date.now()||busy){res.writeHead(400);res.end("Invalid or expired sign-in");return;}
     const code=url.searchParams.get("code");if(!code)throw new Error("Spotify sign-in cancelled");
+    busy=true;
+    try {
     const client=new Spotify(clientId,await exchange(clientId,redirect,code,flow.verifier));
     const profile=await client.get("/v1/me") as {id:string;display_name?:string};
     clients[flow.role]=client;accounts[flow.role]=profile.id;snapshots=undefined;status="Connected "+flow.role;back();return;
+    } finally { busy=false; }
   }
   if(req.method!=="POST"||req.headers.origin!==origin){res.writeHead(403);res.end();return;}
   let body="";for await(const chunk of req){body+=chunk;if(body.length>4096){res.writeHead(413);res.end();return;}}
