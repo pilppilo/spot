@@ -1,23 +1,25 @@
 # Spot
 
-Local-first Spotify account migration. No hosted backend or paid migration service.
+Local-first Spotify account migration. No hosted backend, no dependencies to install, no paid migration service.
 
-## Scope
-- Liked songs, saved albums, followed artists, and playlists.
-- Source account remains unchanged. Preview destination changes before writing.
-- Preserve playlist order and intentional duplicates; report unavailable items and distinguish copies from following originals.
-- Resume interrupted transfers without duplicating work.
+## Setup
 
-## Plan
-1. Verify current Spotify API endpoints, scopes, app-mode limits, pagination and OAuth requirements.
-2. Build a local TypeScript app with a loopback browser UI and independent OAuth sessions. Verify the accounts differ. Keep tokens and user data local and out of Git.
-3. Implement paginated read-only inventory and migration preview.
-4. Implement destination writes with confirmation, rate limiting and a resumable local journal.
-5. Test mocked responses, then a disposable playlist on two authorized real accounts before full migration.
+1. Install Node.js 22.18 or newer.
+2. Create a Development Mode app in the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard). Register `http://127.0.0.1:8888/callback` exactly. The app owner needs Spotify Premium; authorize both accounts under the app's user management.
+3. Clone this repo and create a local `.env` file containing `SPOTIFY_CLIENT_ID=your_client_id` (see `.env.example`). No client secret required.
+4. Run `npm start`, then open http://127.0.0.1:8888/ on that computer.
+5. Connect source and destination separately. Scan both accounts, review the preview, and click Confirm and transfer. If interrupted, scan and confirm again; keep the local `data/` journal for resuming playlist copies.
 
-## Status
-- [API contract](docs/api-contract.md) checked against official Development Mode docs.
-- Read-only inventory and preview core in `src/inventory.ts`; regression tests in `test/`.
-- Core regression tests: 3 passed on Node 24. Next: implement local OAuth and browser UI, then test with two accounts. No Spotify account changes yet.
+## Features and limits
 
-Run the core tests with Node.js 22.18 or newer: `npm test`.
+- Liked songs, saved albums, followed artists and playlists. Source account is read-only.
+- Private playlist copies preserve supported track/episode order and intentional duplicates. Copies carry a Spot marker in their description for recovery; original descriptions, artwork, visibility and timestamps are not recreated.
+- Playlists whose contents are inaccessible are followed as originals when supported instead of copied. Unsupported/local/unavailable items are reported.
+- Independent PKCE sessions, loopback-only server, request-origin and CSRF checks. Tokens remain in memory; reconnect after restarting. Journal stays on disk locally and is ignored by Git. No secrets are committed.
+- Rate-limit handling, migration preview and resumable playlist copies. Stops on unexpected playlist changes or ambiguous errors rather than overwriting or retrying blindly.
+
+## Verification
+
+`npm test`: five mock regression tests passed on Node 24, including interrupted playlist copy and duplicate preservation. Local HTTP smoke test passed; unauthorized migration returned 403. Real Spotify sign-in and migration have not yet been tested with two authorized accounts. Start with a disposable source playlist before migrating the full library.
+
+[API contract](docs/api-contract.md)
