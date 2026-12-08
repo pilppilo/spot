@@ -16,4 +16,8 @@ Local-first Spotify account migration. No hosted backend or paid migration servi
 5. Test mocked responses, then a disposable playlist on two authorized real accounts before full migration.
 
 ## Status
-Project initiated. Next: API contract and application scaffold. No Spotify account changes yet.
+- [API contract](docs/api-contract.md) checked against official Development Mode docs.
+- Read-only inventory and preview core in `src/inventory.ts`; regression tests in `test/`.
+- Next: run tests, implement local OAuth and browser UI, then test with two accounts. No Spotify account changes yet.
+
+Run the core tests with Node.js 22.18 or newer: `npm test`.
