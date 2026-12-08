@@ -21,7 +21,7 @@ function page(){
  return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Spot</title><style>body{font:16px system-ui;max-width:760px;padding:24px;margin:auto;background:#101412;color:#eee}section{border:1px solid #49534c;border-radius:12px;padding:18px;margin:16px 0}button{background:#1ed760;color:#071909;border:0;border-radius:8px;padding:12px;font-weight:bold;margin:8px 0}button:disabled{opacity:.4}li{margin:8px 0}a{color:#1ed760}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><h1>Spot</h1><p>Local Spotify account migration</p><section><h2>Source</h2><p>'+escape(accounts.source??"Not connected")+'</p>'+form("/connect/source","Connect source",busy)+'<h2>Destination</h2><p>'+escape(accounts.destination??"Not connected")+'</p>'+form("/connect/destination","Connect destination",busy)+'</section><section><h2>Preview</h2>'+form("/preview","Scan both accounts",busy||!clients.source||!clients.destination)+(plan?'<ul>'+Object.entries({tracks:plan.tracks,albums:plan.albums,artists:plan.artists}).map(([k,v])=>'<li>'+k+': '+v.uris.length+' missing, '+v.unavailable+' unavailable</li>').join("")+plan.playlists.map(p=>'<li>'+escape(p.playlist.name)+' — '+(p.action==="copy"?'copy as private ('+(p.contents?.length??0)+' entries)':'follow original; contents inaccessible')+'</li>').join("")+'</ul>'+form("/migrate","Confirm and transfer",busy):'')+'</section><section><h2>Status</h2><p>'+escape(status)+'</p><pre>'+escape(logs.join("\n"))+'</pre><a href="/">Refresh status</a></section></html>';
 }
 const server=createServer(async(req,res)=>{
- res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");res.setHeader("Referrer-Policy","no-referrer");res.setHeader("Content-Security-Policy","default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https://accounts.spotify.com; frame-ancestors 'none'; base-uri 'none'");
+ res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");res.setHeader("Referrer-Policy","same-origin");res.setHeader("Content-Security-Policy","default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https://accounts.spotify.com; frame-ancestors 'none'; base-uri 'none'");
  const back=()=>{res.writeHead(303,{Location:"/"});res.end();};
  try{
   if(req.headers.host!=="127.0.0.1:8888"){res.writeHead(403);res.end();return;}
@@ -38,7 +38,7 @@ const server=createServer(async(req,res)=>{
     clients[flow.role]=client;accounts[flow.role]=profile.id;snapshots=undefined;status="Connected "+flow.role;back();return;
     } finally { busy=false; }
   }
-  if(req.method!=="POST"||req.headers.origin!==origin){res.writeHead(403);res.end();return;}
+  if(req.method!=="POST"||req.headers.origin!==origin){res.writeHead(403,{"Content-Type":"text/plain; charset=utf-8"});res.end("Invalid request origin. Open Spot at "+origin+" and submit from its home page.");return;}
   let body="";for await(const chunk of req){body+=chunk;if(body.length>4096){res.writeHead(413);res.end();return;}}
   if(new URLSearchParams(body).get("csrf")!==csrf){res.writeHead(403);res.end();return;}
   if(busy){res.writeHead(409);res.end("Work in progress");return;}
